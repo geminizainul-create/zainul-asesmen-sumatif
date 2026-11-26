@@ -611,7 +611,16 @@ Wajib cantumkan baris tabel lengkap untuk seluruh butir nomor 1 sampai ${totalQu
 
     if (kelengkapan.includes('Telaah Soal')) {
       p += `### LEMBAR TELAAH BUTIR SOAL
-Sajikan instrumen telaah butir soal (aspek materi, konstruksi, dan kaidah bahasa Indonesia baku).\n\n`;
+Sajikan Lembar Telaah Butir Soal dalam format TABEL LENGKAP nomor 1 sampai ${totalQuestions} dengan tepat 7 kolom:
+| No Soal | Jenis Soal | Jawaban Soal | Bentuk Stimulus | Konten | Level Soal & Penjelasan | Konteks |
+ATURAN PENGISIAN:
+1. "No Soal": Nomor urut soal (1 sampai ${totalQuestions}).
+2. "Jenis Soal": Pilihan Ganda / Pilihan Ganda Kompleks / Isian Singkat / Benar-Salah / Menjodohkan / Uraian.
+3. "Jawaban Soal": Kunci jawaban ringkas langsung pada intinya (contoh: "C", "A dan C", "1. S, 2. B, 3. S", "1. C, 2. D, 3. B, 4. A", atau jawaban singkat/uraian tanpa rubrik skor panjang).
+4. "Bentuk Stimulus": Teks Bacaan / Teks Bacaan dan Tabel / Gambar / Tabel / Tanpa Stimulus.
+5. "Konten": Informasi / Teks Sastra / Geometri dan Pengukuran / Bilangan / Aljabar / Data dan Ketidakpastian.
+6. "Level Soal & Penjelasan": Level 1/2/3 beserta alasan singkat (contoh: "Level 1, jawaban tersurat di bacaan", "Level 2, menghubungkan antara teks dengan konsep", "Level 3, menyimpulkan dari bacaan").
+7. "Konteks": Saintifik / Sosial Budaya / Personal.\n\n`;
     }
   }
 

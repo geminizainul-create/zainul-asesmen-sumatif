@@ -53,7 +53,8 @@ export type ExportDocumentTarget =
   | 'kisi_kisi'
   | 'kunci_skor'
   | 'materi'
-  | 'kartu_soal';
+  | 'kartu_soal'
+  | 'telaah';
 
 export interface ParsedItem {
   type: 'stimulus' | 'question' | 'table' | 'instruction';
@@ -599,122 +600,188 @@ export async function buildExamDocxBlob(
     );
   }
 
-  // 2. JUDUL DAN TAHUN PELAJARAN SESUAI TARGET
-  let jenisUjianText = (identity.jenisUjian || 'UJIAN SEKOLAH').toUpperCase();
-  if (target === 'soal') {
-    jenisUjianText = `${(identity.jenisUjian || 'UJIAN SEKOLAH').toUpperCase()} - NASKAH SOAL`;
-  } else if (target === 'kisi_kisi') {
-    jenisUjianText = 'KISI-KISI PENULISAN SOAL ASESMEN';
-  } else if (target === 'kunci_skor') {
-    jenisUjianText = 'KUNCI JAWABAN DAN PEDOMAN PENSKORAN';
-  } else if (target === 'materi') {
-    jenisUjianText = 'RANGKUMAN MATERI ESENSIAL';
-  } else if (target === 'kartu_soal') {
-    jenisUjianText = 'KARTU SOAL ASESMEN STANDAR RESMI';
-  }
+  const tapelClean = identity.tapel
+    ? identity.tapel.replace(/^tahun\s+pelajaran\s+/i, '').trim()
+    : '2026/2027';
 
-  const tapelText = identity.tapel
-    ? `TAHUN PELAJARAN ${identity.tapel.replace(/^tahun\s+pelajaran\s+/i, '')}`.toUpperCase()
-    : 'TAHUN PELAJARAN 2026/2027';
+  if (target === 'telaah') {
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 140, after: 200, line: 240 },
+        children: [
+          new TextRun({
+            text: 'LEMBAR TELAAH BUTIR SOAL',
+            bold: true,
+            font: 'Calibri',
+            size: 24,
+          }),
+        ],
+      }),
+      new Paragraph({
+        spacing: { before: 0, after: 40, line: 240 },
+        children: [
+          new TextRun({
+            text: 'Mata Pelajaran: ',
+            bold: true,
+            font: 'Calibri',
+            size: 22,
+          }),
+          new TextRun({
+            text: identity.mapel || '-',
+            font: 'Calibri',
+            size: 22,
+          }),
+        ],
+      }),
+      new Paragraph({
+        spacing: { before: 0, after: 40, line: 240 },
+        children: [
+          new TextRun({
+            text: 'Kelas/Fase: ',
+            bold: true,
+            font: 'Calibri',
+            size: 22,
+          }),
+          new TextRun({
+            text: identity.kelas || '-',
+            font: 'Calibri',
+            size: 22,
+          }),
+        ],
+      }),
+      new Paragraph({
+        spacing: { before: 0, after: 160, line: 240 },
+        children: [
+          new TextRun({
+            text: 'Tahun Pelajaran: ',
+            bold: true,
+            font: 'Calibri',
+            size: 22,
+          }),
+          new TextRun({
+            text: tapelClean,
+            font: 'Calibri',
+            size: 22,
+          }),
+        ],
+      })
+    );
+  } else {
+    let jenisUjianText = (identity.jenisUjian || 'UJIAN SEKOLAH').toUpperCase();
+    if (target === 'soal') {
+      jenisUjianText = `${(identity.jenisUjian || 'UJIAN SEKOLAH').toUpperCase()} - NASKAH SOAL`;
+    } else if (target === 'kisi_kisi') {
+      jenisUjianText = 'KISI-KISI PENULISAN SOAL ASESMEN';
+    } else if (target === 'kunci_skor') {
+      jenisUjianText = 'KUNCI JAWABAN DAN PEDOMAN PENSKORAN';
+    } else if (target === 'materi') {
+      jenisUjianText = 'RANGKUMAN MATERI ESENSIAL';
+    } else if (target === 'kartu_soal') {
+      jenisUjianText = 'KARTU SOAL ASESMEN STANDAR RESMI';
+    }
 
-  docChildren.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 100, after: 20, line: 240 },
-      children: [
-        new TextRun({
-          text: jenisUjianText,
-          bold: true,
-          font: 'Times New Roman',
-          size: 26,
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 0, after: 120, line: 240 },
-      children: [
-        new TextRun({
-          text: tapelText,
-          bold: true,
-          font: 'Times New Roman',
-          size: 22,
-        }),
-      ],
-    })
-  );
+    const tapelText = `TAHUN PELAJARAN ${tapelClean}`.toUpperCase();
 
-  // 3. IDENTITAS UJIAN (100% Borderless Table - Tampilan Bersih Tanpa Garis Tabel di Word)
-  const noneBorder = {
-    style: BorderStyle.NONE,
-    size: 0,
-    color: 'FFFFFF',
-  };
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 100, after: 20, line: 240 },
+        children: [
+          new TextRun({
+            text: jenisUjianText,
+            bold: true,
+            font: 'Times New Roman',
+            size: 26,
+          }),
+        ],
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 120, line: 240 },
+        children: [
+          new TextRun({
+            text: tapelText,
+            bold: true,
+            font: 'Times New Roman',
+            size: 22,
+          }),
+        ],
+      })
+    );
 
-  const identityTableBorders = {
-    top: noneBorder,
-    bottom: noneBorder,
-    left: noneBorder,
-    right: noneBorder,
-    insideHorizontal: noneBorder,
-    insideVertical: noneBorder,
-  };
+    // 3. IDENTITAS UJIAN (100% Borderless Table - Tampilan Bersih Tanpa Garis Tabel di Word)
+    const noneBorder = {
+      style: BorderStyle.NONE,
+      size: 0,
+      color: 'FFFFFF',
+    };
 
-  const identityCellBorders = {
-    top: noneBorder,
-    bottom: noneBorder,
-    left: noneBorder,
-    right: noneBorder,
-  };
+    const identityTableBorders = {
+      top: noneBorder,
+      bottom: noneBorder,
+      left: noneBorder,
+      right: noneBorder,
+      insideHorizontal: noneBorder,
+      insideVertical: noneBorder,
+    };
 
-  const createIdentityCell = (text: string, widthPercent: number, isBold = false) =>
-    new TableCell({
-      width: { size: widthPercent, type: WidthType.PERCENTAGE },
-      borders: identityCellBorders,
-      margins: { top: 20, bottom: 20, left: 30, right: 30 },
-      children: [
-        new Paragraph({
-          spacing: { before: 0, after: 0, line: 240 },
+    const identityCellBorders = {
+      top: noneBorder,
+      bottom: noneBorder,
+      left: noneBorder,
+      right: noneBorder,
+    };
+
+    const createIdentityCell = (text: string, widthPercent: number, isBold = false) =>
+      new TableCell({
+        width: { size: widthPercent, type: WidthType.PERCENTAGE },
+        borders: identityCellBorders,
+        margins: { top: 20, bottom: 20, left: 30, right: 30 },
+        children: [
+          new Paragraph({
+            spacing: { before: 0, after: 0, line: 240 },
+            children: [
+              new TextRun({
+                text: text || '-',
+                bold: isBold,
+                font: 'Times New Roman',
+                size: 22,
+              }),
+            ],
+          }),
+        ],
+      });
+
+    const identityTable = new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: identityTableBorders,
+      rows: [
+        new TableRow({
           children: [
-            new TextRun({
-              text: text || '-',
-              bold: isBold,
-              font: 'Times New Roman',
-              size: 22,
-            }),
+            createIdentityCell('Mata Pelajaran', 20),
+            createIdentityCell(':', 3),
+            createIdentityCell(identity.mapel, 37),
+            createIdentityCell('Kelas / Fase', 18),
+            createIdentityCell(':', 3),
+            createIdentityCell(identity.kelas, 19),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createIdentityCell('Hari, Tanggal', 20),
+            createIdentityCell(':', 3),
+            createIdentityCell(identity.hariTanggal || identity.semester || '-', 37),
+            createIdentityCell('Alokasi Waktu', 18),
+            createIdentityCell(':', 3),
+            createIdentityCell(identity.waktu, 19),
           ],
         }),
       ],
     });
 
-  const identityTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: identityTableBorders,
-    rows: [
-      new TableRow({
-        children: [
-          createIdentityCell('Mata Pelajaran', 20),
-          createIdentityCell(':', 3),
-          createIdentityCell(identity.mapel, 37),
-          createIdentityCell('Kelas / Fase', 18),
-          createIdentityCell(':', 3),
-          createIdentityCell(identity.kelas, 19),
-        ],
-      }),
-      new TableRow({
-        children: [
-          createIdentityCell('Hari, Tanggal', 20),
-          createIdentityCell(':', 3),
-          createIdentityCell(identity.hariTanggal || identity.semester || '-', 37),
-          createIdentityCell('Alokasi Waktu', 18),
-          createIdentityCell(':', 3),
-          createIdentityCell(identity.waktu, 19),
-        ],
-      }),
-    ],
-  });
-
-  docChildren.push(identityTable);
+    docChildren.push(identityTable);
+  }
 
   // 4. PETUNJUK PENGERJAAN (Hanya untuk Naskah Soal & Dokumen Lengkap)
   if ((target === 'soal' || target === 'all') && identity.petunjuk && identity.petunjuk.trim()) {
@@ -767,6 +834,8 @@ export async function buildExamDocxBlob(
     }
   } else if (target === 'materi') {
     renderFallbackMateriEsensial(docChildren, parsedItems, identity, cellBorders, options);
+  } else if (target === 'telaah') {
+    renderFallbackTelaahSoal(docChildren, parsedItems, identity, cellBorders, options, false);
   } else {
     // target === 'soal' or 'all'
     const itemsToRender =
@@ -780,6 +849,9 @@ export async function buildExamDocxBlob(
       const hasKunci = parsedItems.some((it) => it.section === 'kunci_skor');
       const hasKisi = parsedItems.some((it) => it.section === 'kisi_kisi');
       const hasMateri = parsedItems.some((it) => it.section === 'materi');
+      const hasTelaah = parsedItems.some(
+        (it) => it.section === 'telaah' && (it.type === 'table' || !it.isSectionHeader)
+      );
 
       if (!hasKunci) {
         renderFallbackKunciSkor(docChildren, parsedItems, identity, cellBorders);
@@ -789,6 +861,9 @@ export async function buildExamDocxBlob(
       }
       if (!hasMateri) {
         renderFallbackMateriEsensial(docChildren, parsedItems, identity, cellBorders, options);
+      }
+      if (!hasTelaah) {
+        renderFallbackTelaahSoal(docChildren, parsedItems, identity, cellBorders, options, true);
       }
     }
   }
@@ -835,6 +910,7 @@ export async function buildExamDocxBlob(
   else if (target === 'kunci_skor') prefix = 'Kunci_dan_Rubrik_';
   else if (target === 'materi') prefix = 'Materi_Esensial_';
   else if (target === 'kartu_soal') prefix = 'Kartu_Soal_';
+  else if (target === 'telaah') prefix = 'Telaah_Soal_';
   else if (target === 'all') prefix = 'Naskah_Lengkap_';
 
   const fileName = `${prefix}${safeMapel}${safeKelas ? '_' + safeKelas : ''}${modeSuffix}_F4.docx`;
@@ -913,6 +989,13 @@ export async function exportSeparatedPackageZip(
     targetDocument: 'materi',
   });
   zip.file(`5_${materiDoc.fileName}`, materiDoc.blob);
+
+  // 6. Lembar Telaah Soal (Selalu disertakan, instrumen telaah materi, konstruksi, dan bahasa)
+  const telaahDoc = await buildExamDocxBlob(parsedItems, identity, settings, kopBase64, kopWidthPercent, {
+    ...options,
+    targetDocument: 'telaah',
+  });
+  zip.file(`6_${telaahDoc.fileName}`, telaahDoc.blob);
 
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   const zipFileName = `Paket_Asesmen_${safeMapel}${safeKelas ? '_' + safeKelas : ''}_Terpisah.zip`;
@@ -2354,6 +2437,434 @@ function renderFallbackMateriEsensial(
           createTableCell(resolved.tujuan, 28, false, cellBorders),
           createTableCell(resolved.uraianMateri, 24, false, cellBorders),
           createTableCell(finalJenis, 14, false, cellBorders, undefined, AlignmentType.CENTER),
+        ],
+      })
+    );
+  });
+
+  docChildren.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows,
+    })
+  );
+}
+
+export interface TelaahSoalRowData {
+  noSoal: string;
+  jenisSoal: string;
+  jawabanSoal: string;
+  bentukStimulus: string;
+  konten: string;
+  levelPenjelasan: string;
+  konteks: string;
+}
+
+/**
+ * Extracts concise answer key text (without lengthy rubrics/explanations) for the Jawaban Soal column in Telaah Soal.
+ */
+function extractConciseAnswerForTelaah(
+  qNum: number,
+  kunciItems: ParsedItem[],
+  jenisSoalDisplay: string,
+  materi: string,
+  allParsedItems?: ParsedItem[]
+): string {
+  const rawKey = extractAnswerKeyForQuestion(qNum, kunciItems, jenisSoalDisplay, materi, allParsedItems);
+
+  // Detect default template fallback (no real answer found in kunci_skor)
+  if (
+    !rawKey ||
+    /^Kunci (Jawaban|jawaban) (PG Kompleks|pilihan ganda|kesesuaian|uraian)|^Pasangan tepat antara premis/i.test(
+      rawKey
+    )
+  ) {
+    return '-';
+  }
+
+  let clean = cleanMarkdown(rawKey).trim();
+  // Remove leading question number and prefix labels like "[Pilihan Ganda] Kunci:"
+  clean = clean
+    .replace(new RegExp(`^(${qNum}[\\.\\)]\\s*|Nomor\\s*${qNum}\\s*[:\\-\\.]?\\s*)`, 'i'), '')
+    .replace(/^\[[^\]]+\]\s*/g, '')
+    .replace(/^(Kunci\s*(Jawaban)?|Jawaban)\s*:\s*/i, '')
+    .trim();
+
+  // Strip trailing rubric/score/explanation clauses
+  clean = clean
+    .replace(/\s*\(?\s*(Rubrik\s*Penskoran|Pedoman\s*Penskoran|Rubrik|Bobot\s*Skor|Skor\s*Maksimal|Skor)\s*[:=].*$/i, '')
+    .replace(/\s*[-–—]\s*(Pembahasan|Penjelasan|Alasan)\s*:.*$/i, '')
+    .replace(/\s+(Pembahasan|Penjelasan|Alasan)\s*:.*$/i, '')
+    .trim();
+
+  if (!clean) return '-';
+
+  const jenisLower = jenisSoalDisplay.toLowerCase();
+
+  // Pilihan Ganda Kompleks -> e.g. "A dan C" or "A, B, dan D"
+  if (jenisLower.includes('kompleks')) {
+    const bracketMatches = Array.from(clean.matchAll(/\[([A-E])\]/gi)).map((m) => m[1].toUpperCase());
+    let letters = bracketMatches;
+    if (letters.length === 0) {
+      const head = clean.split(/[.\-–]|karena/i)[0] || clean;
+      letters = Array.from(head.matchAll(/\b([A-E])\b/g)).map((m) => m[1].toUpperCase());
+    }
+    const uniqueLetters = Array.from(new Set(letters));
+    if (uniqueLetters.length === 2) return `${uniqueLetters[0]} dan ${uniqueLetters[1]}`;
+    if (uniqueLetters.length > 2) {
+      return `${uniqueLetters.slice(0, -1).join(', ')}, dan ${uniqueLetters[uniqueLetters.length - 1]}`;
+    }
+    if (uniqueLetters.length === 1) return uniqueLetters[0];
+  }
+
+  // Pilihan Ganda -> single letter e.g. "C"
+  if (jenisLower === 'pilihan ganda') {
+    const singleMatch = clean.match(/^([A-E])(?:[\.\)\s,:;\-]|$)/i);
+    if (singleMatch) return singleMatch[1].toUpperCase();
+  }
+
+  // Benar-Salah -> e.g. "1. S, 2. B, 3. S"
+  if (jenisLower.includes('benar')) {
+    const numberedBS = Array.from(
+      clean.matchAll(/(\d+)\s*[\.\-:=]\s*(Benar|Salah|[BS])\b/gi)
+    ).map((m) => `${m[1]}. ${m[2].toUpperCase().startsWith('B') ? 'B' : 'S'}`);
+    if (numberedBS.length > 0) return numberedBS.join(', ');
+
+    const bareBS = Array.from(clean.matchAll(/\b(Benar|Salah|[BS])\b/gi)).map((m, idx) =>
+      `${idx + 1}. ${m[1].toUpperCase().startsWith('B') ? 'B' : 'S'}`
+    );
+    if (bareBS.length > 0 && bareBS.length <= 5) return bareBS.join(', ');
+  }
+
+  // Menjodohkan -> e.g. "1. C, 2. D, 3. B, 4. A"
+  if (jenisLower.includes('jodoh')) {
+    const pairs = Array.from(clean.matchAll(/(\d+)\s*[\.\-:=→]+\s*([A-E])\b/gi)).map(
+      (m) => `${m[1]}. ${m[2].toUpperCase()}`
+    );
+    if (pairs.length > 0) return pairs.join(', ');
+  }
+
+  // Strip trailing "(maksimal 2 kata)" notes if present
+  clean = clean.replace(/\s*\([^)]*kata[^)]*\)$/i, '').trim();
+  return clean || '-';
+}
+
+/**
+ * Resolves the 7-column Lembar Telaah Butir Soal rows matching the official AKM / Kurikulum Merdeka layout.
+ */
+export function buildTelaahSoalRows(
+  parsedItems: ParsedItem[],
+  identity: ExamIdentity,
+  packets?: PacketData[]
+): TelaahSoalRowData[] {
+  const questions = parsedItems.filter((i) => i.type === 'question');
+  const kunciItems = parsedItems.filter((i) => i.section === 'kunci_skor');
+
+  // Check if AI-generated Telaah table already exists in parsedItems
+  const parsedTelaahMap = new Map<number, TelaahSoalRowData>();
+  const telaahTables = parsedItems.filter(
+    (it) => it.section === 'telaah' && it.type === 'table' && it.rows && it.rows.length > 1
+  );
+
+  for (const tTable of telaahTables) {
+    const rows = tTable.rows || [];
+    const header = (rows[0] || []).map((h) => h.toLowerCase());
+    if (header.length >= 6 && (header[0].includes('no') || header[1]?.includes('jenis'))) {
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.length < 6) continue;
+        const numMatch = cleanMarkdown(row[0] || '').match(/(\d+)/);
+        const qNum = numMatch ? parseInt(numMatch[1], 10) : r;
+        parsedTelaahMap.set(qNum, {
+          noSoal: String(qNum),
+          jenisSoal: cleanMarkdown(row[1] || ''),
+          jawabanSoal: cleanMarkdown(row[2] || ''),
+          bentukStimulus: cleanMarkdown(row[3] || ''),
+          konten: cleanMarkdown(row[4] || ''),
+          levelPenjelasan: cleanMarkdown(row[5] || ''),
+          konteks: cleanMarkdown(row[6] || 'Saintifik'),
+        });
+      }
+    }
+  }
+
+  return questions.map((q, qIdx) => {
+    const qNum = q.number || qIdx + 1;
+    const aiRow = parsedTelaahMap.get(qNum);
+
+    const qIndexInAll = parsedItems.indexOf(q);
+    let precedingStimulus: ParsedItem | null = null;
+    if (qIndexInAll > 0) {
+      for (let sIdx = qIndexInAll - 1; sIdx >= 0; sIdx--) {
+        if (parsedItems[sIdx].type === 'stimulus') {
+          precedingStimulus = parsedItems[sIdx];
+          break;
+        }
+      }
+    }
+
+    const resolved = resolveQuestionCapaianAndMateri(
+      qNum,
+      packets,
+      precedingStimulus,
+      identity.mapel,
+      parsedItems,
+      q
+    );
+
+    // Check packet soalDetails for explicit Uraian Pendek / Level
+    let packetSoalType: string | undefined;
+    let packetLevel: string | undefined;
+    if (packets && packets.length > 0) {
+      for (const packet of packets) {
+        for (const [fType, item] of Object.entries(packet.soalDetails)) {
+          if (item.enabled && item.nomor) {
+            const parts = item.nomor.split(/[ ,;]+/);
+            for (const part of parts) {
+              if (part.includes('-') || part.includes('–')) {
+                const bounds = part.split(/[-–]/).map((n) => parseInt(n.trim(), 10));
+                if (bounds.length === 2 && qNum >= Math.min(bounds[0], bounds[1]) && qNum <= Math.max(bounds[0], bounds[1])) {
+                  packetSoalType = fType;
+                  packetLevel = item.level;
+                }
+              } else if (parseInt(part, 10) === qNum) {
+                packetSoalType = fType;
+                packetLevel = item.level;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const canonicalType = normalizeQuestionType(packetSoalType || resolved.jenisSoal, q);
+    const qTextLower = (q.questionText || '').toLowerCase();
+
+    // Map Jenis Soal exactly as displayed in Lembar Telaah PDF
+    let jenisDisplay: string = canonicalType;
+    if (canonicalType === 'PG Kompleks') {
+      jenisDisplay = 'Pilihan Ganda Kompleks';
+    } else if (canonicalType === 'Uraian') {
+      if (
+        packetSoalType === 'Uraian Pendek' ||
+        /isian\s+singkat|uraian\s+singkat|maksimal\s*2\s*kata|1\s*[-–]\s*2\s*kata/.test(qTextLower)
+      ) {
+        jenisDisplay = 'Isian Singkat';
+      } else {
+        jenisDisplay = 'Uraian';
+      }
+    }
+
+    // Extract concise Jawaban Soal
+    const conciseAns = extractConciseAnswerForTelaah(
+      qNum,
+      kunciItems,
+      jenisDisplay,
+      resolved.materi,
+      parsedItems
+    );
+
+    // Refine Isian Singkat if answer is a concise 1-3 word phrase without sentence punctuation
+    if (
+      canonicalType === 'Uraian' &&
+      jenisDisplay === 'Uraian' &&
+      conciseAns !== '-' &&
+      conciseAns.split(/\s+/).length <= 3 &&
+      !conciseAns.includes('.') &&
+      !conciseAns.includes('=')
+    ) {
+      jenisDisplay = 'Isian Singkat';
+    }
+
+    // Bentuk Stimulus
+    const hasTable = !!(q.embeddedTable && q.embeddedTable.length > 0);
+    const stimTitle = (precedingStimulus?.title || '').toLowerCase();
+    const isImageStimulus = !!(
+      precedingStimulus &&
+      (precedingStimulus.isImageStimulus ||
+        precedingStimulus.imageUrl ||
+        (/(gambar|diagram|infografis|grafik|bagan|foto|ilustrasi|peta|skema)/.test(stimTitle) &&
+          !/^bacalah\s+(artikel|teks|wacana|bacaan|penggalan|kutipan|paragraf)/.test(stimTitle)))
+    );
+
+    let bentukStimulus = 'Tanpa Stimulus';
+    if (isImageStimulus) {
+      bentukStimulus = 'Gambar';
+    } else if (precedingStimulus) {
+      bentukStimulus = hasTable ? 'Teks Bacaan dan Tabel' : 'Teks Bacaan';
+    } else if (hasTable) {
+      bentukStimulus = 'Tabel';
+    }
+
+    // Konten
+    const combinedText = `${identity.mapel} ${precedingStimulus?.title || ''} ${
+      precedingStimulus?.paragraphs?.join(' ') || ''
+    } ${q.questionText || ''}`.toLowerCase();
+
+    let konten = 'Informasi';
+    if (
+      isImageStimulus ||
+      /(geometri|pengukuran|bangun\s+datar|bangun\s+ruang|luas\s+alas|volume|hambatan|rangkaian\s+listrik|hukum\s+ohm|grafik|kurva|koordinat|skala|denah|cm²|m²|ω|ohm|volt|ampere)/i.test(
+        combinedText
+      )
+    ) {
+      konten = 'Geometri dan Pengukuran';
+    } else if (/(matematika|mtk)/i.test(identity.mapel)) {
+      if (/(peluang|statistik|modus|median|rata-rata|data)/i.test(combinedText)) {
+        konten = 'Data dan Ketidakpastian';
+      } else if (/(persamaan|fungsi|variabel|aljabar|pertidaksamaan)/i.test(combinedText)) {
+        konten = 'Aljabar';
+      } else {
+        konten = 'Bilangan';
+      }
+    } else if (/(puisi|cerpen|hikayat|novel|drama|sastra|pantun|fabel|dongeng|cerita)/i.test(combinedText)) {
+      konten = 'Teks Sastra';
+    }
+
+    // Level Soal & Penjelasan
+    const levelRaw = (packetLevel || resolved.level || '').toLowerCase();
+    let lvlNum = 2;
+    if (levelRaw.includes('mudah') || levelRaw.includes('l1') || levelRaw.includes('1')) {
+      lvlNum = 1;
+    } else if (levelRaw.includes('sulit') || levelRaw.includes('l3') || levelRaw.includes('3') || levelRaw.includes('penalaran')) {
+      lvlNum = 3;
+    } else if (levelRaw.includes('sedang') || levelRaw.includes('l2') || levelRaw.includes('2')) {
+      lvlNum = 2;
+    } else {
+      if (jenisDisplay === 'Uraian') lvlNum = 3;
+      else if (jenisDisplay === 'Isian Singkat' || jenisDisplay === 'Menjodohkan') lvlNum = 1;
+      else lvlNum = 2;
+    }
+
+    let levelPenjelasan = '';
+    if (lvlNum === 1) {
+      levelPenjelasan = isImageStimulus
+        ? 'Level 1, jawaban tersurat di gambar'
+        : precedingStimulus
+        ? 'Level 1, jawaban tersurat di bacaan'
+        : 'Level 1, memahami konsep dasar materi';
+    } else if (lvlNum === 2) {
+      levelPenjelasan = isImageStimulus
+        ? 'Level 2, menghubungkan antara gambar dengan konsep'
+        : precedingStimulus
+        ? 'Level 2, menghubungkan antara teks dengan konsep'
+        : 'Level 2, menerapkan konsep pada permasalahan';
+    } else {
+      levelPenjelasan = isImageStimulus
+        ? 'Level 3, menyimpulkan dari gambar'
+        : precedingStimulus
+        ? 'Level 3, menyimpulkan dari bacaan'
+        : 'Level 3, menganalisis dan menyimpulkan masalah';
+    }
+
+    // Konteks
+    let konteks = 'Saintifik';
+    if (/(ipa|sains|biologi|fisika|kimia|matematika|informatika|ilmu pengetahuan alam)/i.test(identity.mapel)) {
+      konteks = 'Saintifik';
+    } else if (/(keluarga|pribadi|tabungan|hobi|belanja|sehari-hari)/i.test(combinedText)) {
+      konteks = 'Personal';
+    } else if (/(ips|ppkn|pancasila|sejarah|geografi|ekonomi|sosiologi|bahasa|agama|seni)/i.test(identity.mapel)) {
+      konteks = 'Sosial Budaya';
+    }
+
+    return {
+      noSoal: String(qNum),
+      jenisSoal: aiRow?.jenisSoal || jenisDisplay,
+      jawabanSoal:
+        aiRow?.jawabanSoal && aiRow.jawabanSoal !== '-' ? aiRow.jawabanSoal : conciseAns,
+      bentukStimulus: aiRow?.bentukStimulus || bentukStimulus,
+      konten: aiRow?.konten || konten,
+      levelPenjelasan: aiRow?.levelPenjelasan || levelPenjelasan,
+      konteks: aiRow?.konteks || konteks,
+    };
+  });
+}
+
+function createTelaahCell(
+  text: string,
+  widthPercent: number,
+  borders: any,
+  isBold = false
+): TableCell {
+  return new TableCell({
+    width: { size: widthPercent, type: WidthType.PERCENTAGE },
+    borders,
+    margins: { top: 70, bottom: 70, left: 85, right: 85 },
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { before: 0, after: 0, line: 240 },
+        children: [
+          new TextRun({
+            text: cleanMarkdown(text || '-'),
+            bold: isBold,
+            font: 'Calibri',
+            size: 20,
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
+/**
+ * Generator for Lembar Telaah Butir Soal matching the 7-column official layout.
+ */
+function renderFallbackTelaahSoal(
+  docChildren: any[],
+  parsedItems: ParsedItem[],
+  identity: ExamIdentity,
+  cellBorders: any,
+  options?: DocxExportOptions,
+  includeSectionHeading: boolean = true
+) {
+  if (includeSectionHeading) {
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 200, after: 120, line: 240 },
+        children: [
+          new TextRun({
+            text: 'LEMBAR TELAAH BUTIR SOAL',
+            bold: true,
+            font: 'Calibri',
+            size: 24,
+          }),
+        ],
+      })
+    );
+  }
+
+  const telaahRows = buildTelaahSoalRows(parsedItems, identity, options?.packets);
+
+  const headerRow = new TableRow({
+    tableHeader: true,
+    cantSplit: true,
+    children: [
+      createTelaahCell('No Soal', 7, cellBorders),
+      createTelaahCell('Jenis Soal', 13, cellBorders),
+      createTelaahCell('Jawaban Soal', 25, cellBorders),
+      createTelaahCell('Bentuk Stimulus', 13, cellBorders),
+      createTelaahCell('Konten', 12, cellBorders),
+      createTelaahCell('Level Soal & Penjelasan', 19, cellBorders),
+      createTelaahCell('Konteks', 11, cellBorders),
+    ],
+  });
+
+  const rows: TableRow[] = [headerRow];
+
+  telaahRows.forEach((row) => {
+    rows.push(
+      new TableRow({
+        cantSplit: true,
+        children: [
+          createTelaahCell(row.noSoal, 7, cellBorders),
+          createTelaahCell(row.jenisSoal, 13, cellBorders),
+          createTelaahCell(row.jawabanSoal, 25, cellBorders),
+          createTelaahCell(row.bentukStimulus, 13, cellBorders),
+          createTelaahCell(row.konten, 12, cellBorders),
+          createTelaahCell(row.levelPenjelasan, 19, cellBorders),
+          createTelaahCell(row.konteks, 11, cellBorders),
         ],
       })
     );

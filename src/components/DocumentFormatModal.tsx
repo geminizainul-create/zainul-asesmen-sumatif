@@ -41,6 +41,7 @@ import {
   resolveQuestionCapaianAndMateri,
   extractAnswerKeyForQuestion,
   normalizeQuestionType,
+  buildTelaahSoalRows,
 } from '../utils/docxExporter';
 import { formatMathToCleanText } from '../utils/mathFormatter';
 import {
@@ -104,7 +105,7 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
 
   // Mode: 'image' (Soal + Gambar Jadi) vs 'prompt' (Soal + Prompt Gambar)
   const [exportAndPreviewMode, setExportAndPreviewMode] = useState<'image' | 'prompt'>('image');
-  const [previewTab, setPreviewTab] = useState<'soal' | 'kunci_skor' | 'kisi_kisi' | 'kartu_soal' | 'materi' | 'all'>('soal');
+  const [previewTab, setPreviewTab] = useState<'soal' | 'kunci_skor' | 'kisi_kisi' | 'kartu_soal' | 'materi' | 'telaah' | 'all'>('soal');
   const [isZipping, setIsZipping] = useState<boolean>(false);
   const [isDownloadingPart, setIsDownloadingPart] = useState<string | null>(null);
   const [isGeneratingImageFor, setIsGeneratingImageFor] = useState<Record<number, boolean>>({});
@@ -452,6 +453,7 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
         kunci_skor: 'Kunci & Rubrik Skor',
         materi: 'Materi Esensial',
         kartu_soal: 'Kartu Soal Resmi',
+        telaah: 'Lembar Telaah Soal',
       };
       onShowToast(`File ${labelMap[target]} (.docx F4) berhasil diunduh!`);
     } catch (err: any) {
@@ -1281,7 +1283,7 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                       Rekomendasi Terbaik: Paket ZIP File Terpisah (1-Klik)
                     </span>
                     <span className="text-slate-400 text-[11px] block mt-0.5">
-                      Sekali unduh, semua berkas langsung terpisah: Soal (untuk siswa), Kunci &amp; Rubrik (guru), Kisi-Kisi, dan Kartu Soal.
+                      Sekali unduh, semua berkas langsung terpisah: Soal, Kunci &amp; Rubrik, Kisi-Kisi, Kartu Soal, Materi Esensial, dan Telaah Soal.
                     </span>
                   </div>
 
@@ -1389,20 +1391,37 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                     </span>
                   </button>
 
+                  {/* Telaah Soal */}
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadWord('telaah')}
+                    disabled={isDownloadingPart === 'telaah' || parsedItems.length === 0}
+                    className="p-2 bg-slate-900/80 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500 rounded-xl text-left transition-all active:scale-95 cursor-pointer group"
+                    title="Lembar telaah butir soal (jenis soal, jawaban, stimulus, konten, level, konteks)"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300 group-hover:text-white">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>6. Telaah Soal</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
+                      Jenis, kunci, stimulus, level, konteks
+                    </span>
+                  </button>
+
                   {/* Dokumen Lengkap (Semua Jadi Satu) */}
                   <button
                     type="button"
                     onClick={() => handleDownloadWord('all')}
                     disabled={isDownloadingPart === 'all' || parsedItems.length === 0}
-                    className="p-2 bg-slate-900/80 hover:bg-slate-800 border border-slate-700 hover:border-slate-400 rounded-xl text-left transition-all active:scale-95 cursor-pointer group"
+                    className="col-span-2 sm:col-span-3 p-2.5 bg-slate-900/80 hover:bg-slate-800 border border-slate-700 hover:border-slate-400 rounded-xl flex items-center justify-between transition-all active:scale-95 cursor-pointer group"
                     title="Unduh seluruh naskah soal, kunci, dan lampiran dalam 1 file Word gabungan"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200 group-hover:text-white">
                       <Download className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Semua (1 File)</span>
+                      <span>Semua Dokumen (1 File Gabungan)</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
-                      Format gabungan asli
+                    <span className="text-[10px] text-slate-400 truncate">
+                      Format gabungan lengkap (.docx F4)
                     </span>
                   </button>
                 </div>
@@ -1532,6 +1551,17 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setPreviewTab('telaah')}
+                  className={`px-2.5 py-1 rounded font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                    previewTab === 'telaah'
+                      ? 'bg-emerald-600 text-white shadow-sm font-bold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <ShieldCheck className="w-3 h-3" /> 6. Telaah Soal
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPreviewTab('all')}
                   className={`px-2.5 py-1 rounded font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
                     previewTab === 'all'
@@ -1555,7 +1585,10 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                   id="print-area"
                   className="w-full max-w-[680px] min-h-[960px] bg-white text-black shadow-2xl p-8 sm:p-10 font-serif leading-snug"
                   style={{
-                    fontFamily: '"Times New Roman", Times, serif',
+                    fontFamily:
+                      previewTab === 'telaah'
+                        ? 'Calibri, "Segoe UI", Arial, sans-serif'
+                        : '"Times New Roman", Times, serif',
                     fontSize: '11pt',
                   }}
                 >
@@ -1586,50 +1619,73 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                     </div>
                   )}
 
-                  {/* 2. JUDUL UJIAN & TAHUN PELAJARAN */}
                   {/* 2. JUDUL UJIAN & TAHUN PELAJARAN SESUAI TAB PRATINJAU */}
-                  <div className="text-center mb-3">
-                    <h2 className="font-bold text-[13pt] uppercase tracking-wide">
-                      {previewTab === 'kartu_soal'
-                        ? 'KARTU SOAL ASESMEN STANDAR RESMI'
-                        : previewTab === 'kisi_kisi'
-                        ? 'KISI-KISI PENULISAN SOAL ASESMEN'
-                        : previewTab === 'kunci_skor'
-                        ? 'KUNCI JAWABAN DAN PEDOMAN PENSKORAN'
-                        : previewTab === 'materi'
-                        ? 'RANGKUMAN MATERI ESENSIAL'
-                        : previewTab === 'soal'
-                        ? `${identity.jenisUjian.toUpperCase()} - NASKAH SOAL`
-                        : identity.jenisUjian.toUpperCase()}
-                    </h2>
-                    <div className="font-bold text-[11pt] uppercase tracking-wide mt-0.5">
-                      TAHUN PELAJARAN {identity.tapel.replace(/^tahun\s+pelajaran\s+/i, '')}
-                    </div>
-                  </div>
+                  {previewTab === 'telaah' ? (
+                    <>
+                      <div className="text-center mt-2 mb-3">
+                        <h2 className="font-bold text-[12pt] uppercase tracking-wide">
+                          LEMBAR TELAAH BUTIR SOAL
+                        </h2>
+                      </div>
+                      <div className="mb-3 text-[11pt] leading-relaxed">
+                        <div>
+                          <span className="font-bold">Mata Pelajaran:</span> {identity.mapel}
+                        </div>
+                        <div>
+                          <span className="font-bold">Kelas/Fase:</span> {identity.kelas}
+                        </div>
+                        <div>
+                          <span className="font-bold">Tahun Pelajaran:</span>{' '}
+                          {identity.tapel.replace(/^tahun\s+pelajaran\s+/i, '')}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-center mb-3">
+                        <h2 className="font-bold text-[13pt] uppercase tracking-wide">
+                          {previewTab === 'kartu_soal'
+                            ? 'KARTU SOAL ASESMEN STANDAR RESMI'
+                            : previewTab === 'kisi_kisi'
+                            ? 'KISI-KISI PENULISAN SOAL ASESMEN'
+                            : previewTab === 'kunci_skor'
+                            ? 'KUNCI JAWABAN DAN PEDOMAN PENSKORAN'
+                            : previewTab === 'materi'
+                            ? 'RANGKUMAN MATERI ESENSIAL'
+                            : previewTab === 'soal'
+                            ? `${identity.jenisUjian.toUpperCase()} - NASKAH SOAL`
+                            : identity.jenisUjian.toUpperCase()}
+                        </h2>
+                        <div className="font-bold text-[11pt] uppercase tracking-wide mt-0.5">
+                          TAHUN PELAJARAN {identity.tapel.replace(/^tahun\s+pelajaran\s+/i, '')}
+                        </div>
+                      </div>
 
-                  {/* 3. IDENTITAS (Borderless Table) */}
-                  <div className="mb-3 text-[11pt]">
-                    <table className="w-full border-collapse" style={{ fontSize: '10.5pt' }}>
-                      <tbody>
-                        <tr>
-                          <td className="w-[20%] py-0.5 font-normal align-top">Mata Pelajaran</td>
-                          <td className="w-[3%] py-0.5 text-center align-top">:</td>
-                          <td className="w-[37%] py-0.5 align-top font-normal">{identity.mapel}</td>
-                          <td className="w-[18%] py-0.5 font-normal align-top">Kelas / Fase</td>
-                          <td className="w-[3%] py-0.5 text-center align-top">:</td>
-                          <td className="w-[19%] py-0.5 align-top font-normal">{identity.kelas}</td>
-                        </tr>
-                        <tr>
-                          <td className="py-0.5 font-normal align-top">Hari, Tanggal</td>
-                          <td className="py-0.5 text-center align-top">:</td>
-                          <td className="py-0.5 align-top font-normal">{identity.hariTanggal || identity.semester || '-'}</td>
-                          <td className="py-0.5 font-normal align-top">Alokasi Waktu</td>
-                          <td className="py-0.5 text-center align-top">:</td>
-                          <td className="py-0.5 align-top font-normal">{identity.waktu}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                      {/* 3. IDENTITAS (Borderless Table) */}
+                      <div className="mb-3 text-[11pt]">
+                        <table className="w-full border-collapse" style={{ fontSize: '10.5pt' }}>
+                          <tbody>
+                            <tr>
+                              <td className="w-[20%] py-0.5 font-normal align-top">Mata Pelajaran</td>
+                              <td className="w-[3%] py-0.5 text-center align-top">:</td>
+                              <td className="w-[37%] py-0.5 align-top font-normal">{identity.mapel}</td>
+                              <td className="w-[18%] py-0.5 font-normal align-top">Kelas / Fase</td>
+                              <td className="w-[3%] py-0.5 text-center align-top">:</td>
+                              <td className="w-[19%] py-0.5 align-top font-normal">{identity.kelas}</td>
+                            </tr>
+                            <tr>
+                              <td className="py-0.5 font-normal align-top">Hari, Tanggal</td>
+                              <td className="py-0.5 text-center align-top">:</td>
+                              <td className="py-0.5 align-top font-normal">{identity.hariTanggal || identity.semester || '-'}</td>
+                              <td className="py-0.5 font-normal align-top">Alokasi Waktu</td>
+                              <td className="py-0.5 text-center align-top">:</td>
+                              <td className="py-0.5 align-top font-normal">{identity.waktu}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
 
                   {/* 4. PETUNJUK PENGERJAAN (Hanya pada Naskah Soal & Dokumen Lengkap) */}
                   {(previewTab === 'soal' || previewTab === 'all') && identity.petunjuk && (
@@ -1933,6 +1989,35 @@ export const DocumentFormatModal: React.FC<DocumentFormatModalProps> = ({
                                 </tr>
                               );
                             })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : previewTab === 'telaah' ? (
+                      <div className="text-[9.5pt]">
+                        <table className="border border-black border-collapse text-[8.8pt] w-full text-left">
+                          <thead>
+                            <tr className="font-bold bg-white">
+                              <th className="border border-black p-1.5 text-left w-[7%]">No Soal</th>
+                              <th className="border border-black p-1.5 text-left w-[13%]">Jenis Soal</th>
+                              <th className="border border-black p-1.5 text-left w-[25%]">Jawaban Soal</th>
+                              <th className="border border-black p-1.5 text-left w-[13%]">Bentuk Stimulus</th>
+                              <th className="border border-black p-1.5 text-left w-[12%]">Konten</th>
+                              <th className="border border-black p-1.5 text-left w-[19%]">Level Soal &amp; Penjelasan</th>
+                              <th className="border border-black p-1.5 text-left w-[11%]">Konteks</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {buildTelaahSoalRows(parsedItems, identity, packets).map((row, rIdx) => (
+                              <tr key={rIdx}>
+                                <td className="border border-black p-1.5 align-top">{row.noSoal}</td>
+                                <td className="border border-black p-1.5 align-top">{row.jenisSoal}</td>
+                                <td className="border border-black p-1.5 align-top">{row.jawabanSoal}</td>
+                                <td className="border border-black p-1.5 align-top">{row.bentukStimulus}</td>
+                                <td className="border border-black p-1.5 align-top">{row.konten}</td>
+                                <td className="border border-black p-1.5 align-top">{row.levelPenjelasan}</td>
+                                <td className="border border-black p-1.5 align-top">{row.konteks}</td>
+                              </tr>
+                            ))}
                           </tbody>
                         </table>
                       </div>
